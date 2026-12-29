@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PageContainer } from "../design-system/layouts/PageContainer";
 import { Card } from "../design-system/components/Card";
 import {
@@ -19,12 +20,23 @@ import {
   Layers,
 } from "lucide-react";
 import { api } from "../services/api";
+import { getGenuinelyVacantBeds, isBedVacant, isBedOccupied } from "../owner/bedMetrics";
 import toast from "react-hot-toast";
 import StaffAttendanceWidget from "../components/StaffAttendanceWidget";
 import ConfirmDialog from "../superadmin/components/modals/ConfirmDialog";
 
 export default function WardenDashboard() {
-  const [activeTab, setActiveTab] = useState("overview"); // "overview" | "residents" | "rooms" | "complaints"
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ["overview", "residents", "rooms", "complaints"];
+  const urlTab = searchParams.get("tab");
+  const activeTab = validTabs.includes(urlTab) ? urlTab : "overview";
+  const setActiveTab = useCallback((tab) => {
+    if (tab === "overview") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ tab });
+    }
+  }, [setSearchParams]);
 
   // Stats
   const [stats, setStats] = useState({
@@ -307,14 +319,10 @@ export default function WardenDashboard() {
 
   // Available vacant beds helper for transfer/checkin modals
   const selectedRoomForTransfer = rooms.find((rm) => (rm._id || rm.id) === transferData.newRoomId);
-  const vacantBedsForTransfer = (selectedRoomForTransfer?.beds || []).filter(
-    (b) => b.status === "Vacant" || b.status === "vacant"
-  );
+  const vacantBedsForTransfer = getGenuinelyVacantBeds(selectedRoomForTransfer?.beds || []);
 
   const selectedRoomForCheckin = rooms.find((rm) => (rm._id || rm.id) === checkinData.roomId);
-  const vacantBedsForCheckin = (selectedRoomForCheckin?.beds || []).filter(
-    (b) => b.status === "Vacant" || b.status === "vacant"
-  );
+  const vacantBedsForCheckin = getGenuinelyVacantBeds(selectedRoomForCheckin?.beds || []);
 
   return (
     <PageContainer
@@ -639,8 +647,8 @@ export default function WardenDashboard() {
                     <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Beds ({rm.beds?.length || rm.totalBeds || 0})</div>
                     <div className="grid grid-cols-2 gap-2">
                       {(rm.beds || []).map((b) => {
-                        const isVacant = b.status === "Vacant" || b.status === "vacant";
-                        const isOccupied = b.status === "Occupied" || b.status === "occupied";
+                        const isVacant = isBedVacant(b);
+                        const isOccupied = isBedOccupied(b);
                         return (
                           <div
                             key={b._id || b.bedNumber}

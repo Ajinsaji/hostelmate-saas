@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowLeft, User, Lock, Eye, EyeOff, Loader2, Home } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { api } from "../services/api";
@@ -149,96 +149,116 @@ function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-white flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#0B1220] text-white flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-hidden font-sans">
       
       {/* Background glow effects */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[#16A34A] opacity-[0.05] rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#6C4CF5] opacity-[0.05] rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-[480px] h-[480px] bg-[#22C55E] opacity-[0.06] rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-[480px] h-[480px] bg-[#6C4CF5] opacity-[0.05] rounded-full blur-[120px] pointer-events-none" />
 
-      {/* Header back link */}
-      <button 
-        onClick={() => navigate("/")}
-        className="absolute top-6 left-6 flex items-center gap-2 text-[#CBD5E1] hover:text-white transition-colors duration-200 bg-[#162032] border border-[#22304A] py-2.5 px-4 rounded-xl shadow-md z-20"
-      >
-        <ArrowLeft size={16} />
-        <span className="text-sm font-medium">Back to Home</span>
-      </button>
+      {/* Top bar back link (flows cleanly on mobile, anchored on desktop) */}
+      <div className="w-full max-w-md mb-4 flex items-center justify-between relative z-10">
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="inline-flex items-center gap-2 text-[#94A3B8] hover:text-white transition-colors duration-200 bg-[#131C2E] border border-[#202B45] py-2 px-3.5 rounded-xl text-xs sm:text-sm font-medium cursor-pointer"
+        >
+          <ArrowLeft size={15} />
+          <span>Back to Home</span>
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#22C55E] to-[#16A34A] flex items-center justify-center">
+            <Home size={14} className="text-white" />
+          </div>
+          <span className="text-sm font-extrabold tracking-tight">
+            Hostel<span className="text-[#22C55E]">Mate</span>
+          </span>
+        </div>
+      </div>
 
       {/* Login Card Container */}
-      <div className="w-full max-w-md bg-[#162032]/95 border border-[#22304A] rounded-2xl shadow-2xl p-8 backdrop-blur-md relative z-10 my-8">
+      <div className="w-full max-w-md bg-[#131C2E]/95 border border-[#202B45] rounded-2xl shadow-2xl p-6 sm:p-8 backdrop-blur-md relative z-10">
         
         {/* Headings */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Welcome Back</h1>
-          <p className="text-[#CBD5E1] text-sm mt-2">Login to HostelMate Enterprise OS</p>
+        <div className="text-center mb-7">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Welcome Back</h1>
+          <p className="text-[#94A3B8] text-sm mt-1.5">Sign in to HostelMate Enterprise OS</p>
         </div>
 
-        {/* Username/Phone/Email Field */}
-        <div className="mb-5">
-          <label className="block text-white text-sm font-medium mb-2">
-            Username / Phone / Email
-          </label>
-          <div className="relative">
-            <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-            <input
-              type="text"
-              placeholder="Enter phone or email"
-              className="w-full bg-[#0B1120] text-white placeholder-[#94A3B8] border border-[#22304A] focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/25 focus:shadow-[0_0_15px_rgba(22,163,74,0.25)] rounded-xl py-3.5 px-4 pl-12 transition-all duration-300 outline-none text-sm"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Password Field */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <label className="block text-white text-sm font-medium">
-              Password
-            </label>
-            <button
-              type="button"
-              onClick={() => setForgotModalOpen(true)}
-              className="text-xs font-semibold text-[#16A34A] hover:underline transition-colors cursor-pointer"
-            >
-              Forgot Password?
-            </button>
-          </div>
-          <div className="relative">
-            <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
-            <input
-              type={passwordVisible ? "text" : "password"}
-              placeholder="Enter password"
-              className="w-full bg-[#0B1120] text-white placeholder-[#94A3B8] border border-[#22304A] focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/25 focus:shadow-[0_0_15px_rgba(22,163,74,0.25)] rounded-xl py-3.5 px-4 pl-12 pr-12 transition-all duration-300 outline-none text-sm"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              aria-label={passwordVisible ? "Hide password" : "Show password"}
-              onClick={() => setPasswordVisible((v) => !v)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white transition-colors duration-200"
-            >
-              {passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Primary Action Button */}
-        <button 
-          className="w-full bg-gradient-to-r from-[#16A34A] to-[#15803D] hover:from-[#15803D] hover:to-[#16A34A] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-[#16A34A]/10 hover:shadow-[#16A34A]/30 transition-all duration-300 flex items-center justify-center gap-2 transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:shadow-none mb-4"
-          onClick={handleLogin} 
-          disabled={loading}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleLogin();
+          }}
         >
-          {loading ? (
-            <>
-              <Loader2 size={18} className="animate-spin" />
-              <span>Signing In...</span>
-            </>
-          ) : (
-            <span>Login to Dashboard</span>
-          )}
-        </button>
+          {/* Username/Phone/Email Field */}
+          <div className="mb-5">
+            <label className="block text-white text-xs sm:text-sm font-semibold mb-2">
+              Username / Phone / Email
+            </label>
+            <div className="relative">
+              <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+              <input
+                type="text"
+                autoComplete="username"
+                placeholder="Enter phone or email"
+                className="w-full bg-[#1A2438] text-white placeholder-[#64748B] border border-[#202B45] focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/20 rounded-xl py-3 px-4 pl-11 transition-all duration-200 outline-none text-sm"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Password Field */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-white text-xs sm:text-sm font-semibold">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => setForgotModalOpen(true)}
+                className="text-xs font-semibold text-[#22C55E] hover:text-[#4ADE80] hover:underline transition-colors cursor-pointer bg-transparent border-0 p-0"
+              >
+                Forgot Password?
+              </button>
+            </div>
+            <div className="relative">
+              <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+              <input
+                type={passwordVisible ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter password"
+                className="w-full bg-[#1A2438] text-white placeholder-[#64748B] border border-[#202B45] focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/20 rounded-xl py-3 px-4 pl-11 pr-11 transition-all duration-200 outline-none text-sm"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                aria-label={passwordVisible ? "Hide password" : "Show password"}
+                onClick={() => setPasswordVisible((v) => !v)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white transition-colors duration-200 bg-transparent border-0 p-1 cursor-pointer"
+              >
+                {passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Primary Action Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-gradient-to-r from-[#22C55E] to-[#16A34A] hover:from-[#4ADE80] hover:to-[#22C55E] text-[#0B1220] font-extrabold py-3.5 px-4 rounded-xl shadow-[0_8px_24px_rgba(34,197,94,0.22)] transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mb-3.5 cursor-pointer"
+          >
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                <span>Signing In...</span>
+              </>
+            ) : (
+              <span>Sign In to Dashboard</span>
+            )}
+          </button>
+        </form>
 
         {/* Track Application Button */}
         <button
@@ -251,17 +271,17 @@ function LoginPage() {
             }
             setTrackModalOpen(true);
           }}
-          className="w-full bg-[#1C2740] hover:bg-[#22304A] border border-[#22304A] text-[#CBD5E1] hover:text-white py-3.5 px-4 rounded-xl font-bold transition-all duration-200 flex items-center justify-center gap-2 transform hover:scale-[1.01] active:scale-[0.99] mb-6 shadow-sm"
+          className="w-full bg-[#1A2438] hover:bg-[#1A263D] border border-[#202B45] text-[#94A3B8] hover:text-white py-3 px-4 rounded-xl font-semibold text-sm transition-colors duration-200 flex items-center justify-center gap-2 mb-6 cursor-pointer"
         >
           Track Application Status
         </button>
 
         {/* Register Redirect */}
-        <p className="text-center text-sm text-[#CBD5E1]">
+        <p className="text-center text-sm text-[#94A3B8]">
           Don't have an account?{" "}
           <span 
             onClick={() => navigate("/register")} 
-            className="text-[#16A34A] hover:underline font-semibold cursor-pointer transition-colors duration-200"
+            className="text-[#22C55E] hover:text-[#4ADE80] hover:underline font-semibold cursor-pointer transition-colors duration-200"
           >
             Register now
           </span>

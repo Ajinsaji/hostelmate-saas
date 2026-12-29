@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../ThemeProvider';
 import * as LucideIcons from 'lucide-react';
-import { Search, LogOut, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Search, LogOut, ChevronLeft, ChevronRight, Home } from 'lucide-react';
 import { useCurrentUser, useCurrentStorage, useCurrentSubscription, usePendingAdmissions } from '../../contexts/HostelContext';
 import { formatSubscriptionStatus } from '../../utils/subscriptionFormatter';
 import HostelSwitcher from '../components/HostelSwitcher';
@@ -47,6 +47,15 @@ export default function UnifiedSidebar({
   }, [menuItems, searchQuery]);
 
   const isActive = (href) => {
+    if (!href) return false;
+    if (href.includes('?')) {
+      return `${location.pathname}${location.search}` === href;
+    }
+    if (href === '/warden/dashboard' || href === '/cook/dashboard') {
+      const params = new URLSearchParams(location.search);
+      const tab = params.get('tab');
+      return location.pathname === href && (!tab || tab === 'overview');
+    }
     if (href === location.pathname) return true;
     if ((href === '/owner/staff-management' || href === '/staff') && (location.pathname === '/staff' || location.pathname === '/owner/staff-management')) return true;
     if ((href === '/owner/ai-insights' || href === '/ai-insights') && (location.pathname === '/ai-insights' || location.pathname === '/owner/ai-insights')) return true;
@@ -94,23 +103,25 @@ export default function UnifiedSidebar({
               width: '36px',
               height: '36px',
               borderRadius: radius.lg,
-              background: `rgba(22, 163, 74, 0.15)`,
-              border: `1px solid rgba(22, 163, 74, 0.3)`,
+              background: 'linear-gradient(135deg, #22C55E 0%, #16A34A 100%)',
+              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.25)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              color: '#FFFFFF',
               flexShrink: 0,
             }}
           >
-            <ShieldCheck size={18} style={{ color: colors.accent.primary }} />
+            <Home size={18} />
           </div>
           {!collapsed && (
             <div>
-              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.2em', color: colors.text.muted, fontFamily: typography.fontFamily }}>
-                HostelMate
+              <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', lineHeight: 1.1, fontFamily: typography.fontFamily }}>
+                <span style={{ color: '#FFFFFF' }}>Hostel</span>
+                <span style={{ color: '#22C55E' }}>Mate</span>
               </div>
-              <div style={{ fontSize: typography.sizes.sm, fontWeight: typography.weights.bold, color: colors.text.primary, fontFamily: typography.fontFamily }}>
-                Enterprise
+              <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.14em', color: colors.text.muted, marginTop: '2px', fontFamily: typography.fontFamily }}>
+                {role === 'admin' || role === 'superadmin' ? 'Platform Admin' : role === 'owner' ? 'Enterprise OS' : `${role} Portal`}
               </div>
             </div>
           )}

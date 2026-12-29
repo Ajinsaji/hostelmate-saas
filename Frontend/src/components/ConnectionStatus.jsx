@@ -1,4 +1,3 @@
-import React from "react";
 import { useConnection, CONNECTION_STATES } from "../contexts/ConnectionContext";
 import { Activity, WifiOff, AlertTriangle } from "lucide-react";
 
@@ -50,7 +49,7 @@ export default function ConnectionStatus({ className = "" }) {
     >
       <span className={`w-2 h-2 rounded-full ${config.dotClass}`} />
       <IconComponent className="w-3.5 h-3.5 opacity-80" />
-      <span>{isChecking ? "Checking..." : config.label}</span>
+      <span className="hidden sm:inline">{isChecking ? "Checking..." : config.label}</span>
     </button>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, memo } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../utils/apiClient";
+import { api } from "../services/api";
+import { isSaaSBillingEnabled } from "../config/featureFlags";
 import { useCurrentHostel, usePendingAdmissions } from "../contexts/HostelContext";
 import useIsMobile from "../hooks/useIsMobile";
 import DashboardMobile from "./DashboardMobile";
@@ -26,6 +27,10 @@ export const Dashboard = memo(function Dashboard() {
 
   const [pendingCount, setPendingCount] = useState(0);
   const [workspaceData, setWorkspaceData] = useState(null);
+  const [hostels, setHostels] = useState([]);
+  const [recentPayments, setRecentPayments] = useState([]);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState(null);
   const [subscriptionData, setSubscriptionData] = useState(null);
   const [ownerName, setOwnerName] = useState(() => {
     const user = JSON.parse(localStorage.getItem("ownerUser") || "null");
@@ -46,6 +51,8 @@ export const Dashboard = memo(function Dashboard() {
 
   const fetchStats = useCallback(async () => {
     try {
+      setStatsLoading(true);
+      setStatsError(null);
       const response = await api.get("/api/owner/dashboard");
       if (response.data.success) {
         const s = response.data.stats || {};
@@ -73,10 +80,17 @@ export const Dashboard = memo(function Dashboard() {
       }
     } catch (error) {
       console.warn("Unable to load dashboard stats.", error);
+      setStatsError(error?.response?.data?.message || "Unable to load dashboard metrics. Check your connection and retry.");
+    } finally {
+      setStatsLoading(false);
     }
   }, [hostel, switchHostel, updatePendingAdmissionsCount]);
 
   const fetchSubscription = useCallback(async () => {
+    if (!isSaaSBillingEnabled()) {
+      setSubscriptionData(null);
+      return;
+    }
     try {
       const response = await api.get("/api/owner/subscription/dashboard");
       if (response.data?.success) {
@@ -187,32 +201,90 @@ export const Dashboard = memo(function Dashboard() {
     }
   }, []);
 
-  useEffect(() => {
+  const fetchHostelsList = useCallback(async () => {
+    try {
+      const res = await api.get("/api/owner/hostels");
+      if (res.data?.success && Array.isArray(res.data.hostels)) {
+        setHostels(res.data.hostels);
+      }
+    } catch (err) {
+      console.warn("Failed to load owner hostels list.", err);
+    }
+  }, []);
+
+  const fetchRecentPayments = useCallback(async () => {
+    try {
+      const res = await api.get("/api/rent-payments?limit=5");
+      const list = res.data?.payments || res.data?.data || [];
+      if (Array.isArray(list)) {
+        setRecentPayments(list.slice(0, 5));
+      }
+    } catch (err) {
+      console.warn("Failed to load recent payments.", err);
+    }
+  }, []);
+
+  const handleRefreshAll = useCallback(() => {
     fetchStats();
     fetchSubscription();
     fetchWorkspaceOverview();
+    fetchHostelsList();
+    fetchRecentPayments();
     fetchPendingAdmissionsCount();
     fetchAttentionMetrics();
   }, [
-    activeHostelId,
     fetchStats,
     fetchSubscription,
     fetchWorkspaceOverview,
+    fetchHostelsList,
+    fetchRecentPayments,
     fetchPendingAdmissionsCount,
     fetchAttentionMetrics,
   ]);
 
-  const vacantRoomsCount = Math.max(0, (stats.rooms || 0) - Math.ceil(((stats.occupancyRate || 0) / 100) * (stats.rooms || 1)));
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      handleRefreshAll();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeHostelId, handleRefreshAll]);
+
+  const handleSelectHostel = useCallback(async (targetHostel) => {
+    if (!targetHostel) return;
+    const targetId = targetHostel._id || targetHostel.id;
+    if (!targetId || targetId === activeHostelId) return;
+    try {
+      await api.post("/api/owner/switch-hostel", { hostelId: targetId }).catch(() => {});
+    } finally {
+      switchHostel({
+        id: targetId,
+        _id: targetId,
+        name: targetHostel.hostelName || targetHostel.name || "Hostel",
+        hostelName: targetHostel.hostelName || targetHostel.name || "Hostel",
+        ...targetHostel,
+      });
+    }
+  }, [activeHostelId, switchHostel]);
+
+  const vacantRoomsCount =
+    stats?.vacantRooms !== undefined
+      ? Math.max(0, Number(stats.vacantRooms) || 0)
+      : (stats?.rooms && Number(stats?.occupancyRate) === 0 ? Number(stats.rooms) : 0);
 
   if (isMobile) {
     return (
       <DashboardMobile
         stats={stats}
+        statsLoading={statsLoading}
+        statsError={statsError}
+        onRetry={handleRefreshAll}
         pendingCount={pendingCount}
         workspaceData={workspaceData}
+        hostels={hostels}
+        recentPayments={recentPayments}
         subscriptionData={subscriptionData}
         activeHostelId={activeHostelId}
-        switchHostel={switchHostel}
+        switchHostel={handleSelectHostel}
         vacantRoomsCount={vacantRoomsCount}
         attentionMetrics={attentionMetrics}
         ownerName={ownerName}
@@ -225,11 +297,16 @@ export const Dashboard = memo(function Dashboard() {
   return (
     <DashboardDesktop
       stats={stats}
+      statsLoading={statsLoading}
+      statsError={statsError}
+      onRetry={handleRefreshAll}
       pendingCount={pendingCount}
       workspaceData={workspaceData}
+      hostels={hostels}
+      recentPayments={recentPayments}
       subscriptionData={subscriptionData}
       activeHostelId={activeHostelId}
-      switchHostel={switchHostel}
+      switchHostel={handleSelectHostel}
       vacantRoomsCount={vacantRoomsCount}
       attentionMetrics={attentionMetrics}
       ownerName={ownerName}

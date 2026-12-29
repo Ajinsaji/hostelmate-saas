@@ -2,6 +2,7 @@ import { memo } from "react";
 import { PageContainer } from "../design-system/layouts/PageContainer";
 import { Card } from "../design-system/components/Card";
 import { StatusPill } from "../design-system/components/StatusPill";
+import { EmptyState } from "../design-system/components/EmptyState";
 import {
   Plus,
   Users,
@@ -102,62 +103,74 @@ export const StaffManagementDesktop = memo(function StaffManagementDesktop({
       </div>
 
       {/* Staff Roster Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredStaff.map((s) => (
-          <Card key={s._id} className="p-4 space-y-3">
-            <div className="flex justify-between items-start">
-              <div>
-                <h4 className="font-bold text-white text-base">{s.fullName}</h4>
-                <p className="text-xs text-slate-400">
-                  {s.employeeCode ? `${s.employeeCode} • ` : ""}
-                  {s.userId?.role || s.designation || s.role || "Staff Member"} • {s.userId?.phone || s.phone || "No phone"}
-                </p>
-                {s.userId?.email && (
-                  <p className="text-[11px] text-slate-500 truncate">{s.userId.email}</p>
-                )}
+      {filteredStaff.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title="No staff members found"
+          description="Add wardens, cooks, or accountants to delegate daily hostel operations."
+          action={{
+            label: "Add Staff",
+            onClick: () => {
+              if (setEditingStaff) setEditingStaff(null);
+              setIsAddModalOpen(true);
+            },
+          }}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredStaff.map((s) => (
+            <Card key={s._id} className="p-4 space-y-3">
+              <div className="flex justify-between items-start gap-2">
+                <div className="min-w-0">
+                  <h4 className="font-bold text-white text-base truncate">{s.fullName}</h4>
+                  <p className="text-xs text-[#94A3B8] mt-0.5">
+                    {s.employeeCode ? `${s.employeeCode} • ` : ""}
+                    {s.userId?.role || s.designation || s.role || "Staff Member"} • {s.userId?.phone || s.phone || "No phone"}
+                  </p>
+                  {s.userId?.email && (
+                    <p className="text-[11px] text-[#64748B] truncate mt-0.5">{s.userId.email}</p>
+                  )}
+                </div>
+                <StatusPill status={s.employmentStatus} />
               </div>
-              <StatusPill status={s.employmentStatus} />
-            </div>
 
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  if (setEditingStaff) setEditingStaff(s);
-                  setIsAddModalOpen(true);
-                }}
-                className="text-xs text-blue-400 font-bold hover:underline"
-              >
-                Edit
-              </button>
-              <span className="text-slate-600">•</span>
-              <button
-                type="button"
-                onClick={() => toggleStatus(s)}
-                className="text-xs text-emerald-400 font-bold hover:underline"
-              >
-                Toggle Status
-              </button>
-              <span className="text-slate-600">•</span>
-              <button
-                type="button"
-                onClick={() => resetPassword(s)}
-                className="text-xs text-slate-300 font-bold hover:underline"
-              >
-                Reset Password
-              </button>
-              <span className="text-slate-600">•</span>
-              <button
-                type="button"
-                onClick={() => deleteStaff(s._id)}
-                className="text-xs text-rose-400 font-bold hover:underline"
-              >
-                Delete
-              </button>
-            </div>
-          </Card>
-        ))}
-      </div>
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#202B45]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (setEditingStaff) setEditingStaff(s);
+                    setIsAddModalOpen(true);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 text-xs font-semibold hover:bg-blue-500/20 transition-colors cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleStatus(s)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-[#22C55E] text-xs font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                >
+                  Toggle Status
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resetPassword(s)}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 text-[#94A3B8] hover:text-white text-xs font-semibold hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  Reset Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteStaff(s._id)}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-[#EF4444] text-xs font-semibold hover:bg-rose-500/20 transition-colors cursor-pointer ml-auto"
+                >
+                  Delete
+                </button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </PageContainer>
   );
 });

@@ -1,7 +1,11 @@
 import { memo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../ThemeProvider';
-import { Home, Users, Plus, Wallet, Menu, Building, CreditCard, HelpCircle, Settings, ShieldCheck, LayoutGrid } from 'lucide-react';
+import {
+  Home, Users, Plus, Wallet, Menu, Building, CreditCard, HelpCircle,
+  Settings, ShieldCheck, LayoutGrid, BedDouble, AlertCircle, UtensilsCrossed,
+  ClipboardList, Package, Receipt, FileText
+} from 'lucide-react';
 
 /**
  * HostelMate Enterprise v5.1 — Role-Aware Mobile Bottom Navigation
@@ -15,6 +19,13 @@ export const UnifiedMobileNav = memo(function UnifiedMobileNav({ role = 'owner',
 
   const isActive = (href) => {
     if (!href || href === 'fab' || href === 'more') return false;
+    if (href.includes('?')) {
+      return `${location.pathname}${location.search}` === href;
+    }
+    if (href === '/warden/dashboard' || href === '/cook/dashboard') {
+      const tab = new URLSearchParams(location.search).get('tab');
+      return location.pathname === href && (!tab || tab === 'overview');
+    }
     if (href === location.pathname) return true;
     if (href.length > 1 && location.pathname.startsWith(href + '/')) return true;
     return false;
@@ -28,7 +39,9 @@ export const UnifiedMobileNav = memo(function UnifiedMobileNav({ role = 'owner',
   ];
 
   const iconMap = {
-    Home, Users, Plus, Wallet, Menu, Building, CreditCard, HelpCircle, Settings, ShieldCheck, LayoutGrid
+    Home, Users, Plus, Wallet, Menu, Building, CreditCard, HelpCircle,
+    Settings, ShieldCheck, LayoutGrid, BedDouble, AlertCircle, UtensilsCrossed,
+    ClipboardList, Package, Receipt, FileText
   };
 
   let navItems = defaultOwnerNav;

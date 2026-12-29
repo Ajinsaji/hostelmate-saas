@@ -22,6 +22,7 @@ import {
 
 import { useTheme } from "../design-system/ThemeProvider";
 import { useCurrentStorage } from "../contexts/HostelContext";
+import { deriveBedMetrics } from "./bedMetrics";
 import SubscriptionBanner from "../components/SubscriptionBanner";
 import WorkspaceActivity from "./WorkspaceActivity";
 import WorkspaceInsights from "./WorkspaceInsights";
@@ -31,6 +32,7 @@ export const DashboardMobile = memo(function DashboardMobile({
   stats,
   pendingCount,
   workspaceData,
+  hostels = [],
   subscriptionData,
   activeHostelId,
   switchHostel,
@@ -56,10 +58,17 @@ export const DashboardMobile = memo(function DashboardMobile({
   };
 
   // Metrics calculations
-  const totalBeds = stats?.totalBeds || 0;
-  const occupiedBeds = stats?.occupiedBeds || 0;
-  const availableBeds = Math.max(0, stats?.vacancy ?? (totalBeds - occupiedBeds));
-  const occupancyRate = stats?.occupancyRate ?? (totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0);
+  const bedMetrics = Array.isArray(stats?.beds) ? deriveBedMetrics(stats.beds) : null;
+  const totalBeds = bedMetrics ? bedMetrics.totalBeds : (stats?.totalBeds || 0);
+  const occupiedBeds = bedMetrics ? bedMetrics.occupiedBeds : (stats?.occupiedBeds || 0);
+  const availableBeds = bedMetrics
+    ? bedMetrics.vacantBeds
+    : (stats?.vacantBeds !== undefined
+        ? Math.max(0, Number(stats.vacantBeds))
+        : Math.max(0, Number(stats?.vacancy ?? 0)));
+  const occupancyRate = bedMetrics
+    ? bedMetrics.occupancyPercentage
+    : (stats?.occupancyRate ?? (totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0));
   const effectivePendingCount = attentionMetrics?.pendingAdmissionsCount ?? stats?.pendingAdmissions ?? pendingCount ?? 0;
 
   // Dynamic time-of-day greeting
@@ -958,17 +967,17 @@ export const DashboardMobile = memo(function DashboardMobile({
 
             {openSections.hostels && (
               <div style={{ padding: "14px 16px 16px", borderTop: `1px solid ${colors.border.default || "#202B45"}`, display: "flex", flexDirection: "column", gap: "10px" }}>
-                {workspaceData.hostels?.map((h) => {
+                {(hostels.length > 0 ? hostels : (workspaceData.hostels || [])).map((h) => {
                   const isActive = (h.id || h._id) === activeHostelId;
                   return (
                     <div
                       key={h.id || h._id}
-                      onClick={() => switchHostel(h.id || h._id)}
+                      onClick={() => switchHostel(h)}
                       style={{
                         padding: "12px",
                         borderRadius: "12px",
-                        background: "rgba(255, 255, 255, 0.03)",
-                        border: `1px solid ${colors.border.default || "#202B45"}`,
+                        background: isActive ? "rgba(34, 197, 94, 0.08)" : "rgba(255, 255, 255, 0.03)",
+                        border: `1px solid ${isActive ? "#22C55E" : (colors.border.default || "#202B45")}`,
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
@@ -977,8 +986,8 @@ export const DashboardMobile = memo(function DashboardMobile({
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: "14px", fontWeight: 700, color: "#FFFFFF" }}>{h.name}</div>
-                        <div style={{ fontSize: "12px", color: colors.text.secondary || "#94A3B8" }}>{h.city || h.address || "Hostel Location"}</div>
+                        <div style={{ fontSize: "14px", fontWeight: 700, color: "#FFFFFF" }}>{h.hostelName || h.name}</div>
+                        <div style={{ fontSize: "12px", color: colors.text.secondary || "#94A3B8" }}>{h.city || h.district || h.address || "Hostel Location"}</div>
                       </div>
                       {isActive && <CheckCircle2 size={20} style={{ color: "#22C55E" }} />}
                     </div>

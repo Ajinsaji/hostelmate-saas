@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   CalendarDays,
@@ -60,7 +61,17 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function CookDashboard() {
-  const [activeTab, setActiveTab] = useState("overview"); // overview | menu | attendance | inventory | waste
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ["overview", "menu", "attendance", "inventory", "waste"];
+  const urlTab = searchParams.get("tab");
+  const activeTab = validTabs.includes(urlTab) ? urlTab : "overview";
+  const setActiveTab = useCallback((tab) => {
+    if (tab === "overview") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ tab });
+    }
+  }, [setSearchParams]);
 
   // Global & Overview Stats
   const [stats, setStats] = useState({

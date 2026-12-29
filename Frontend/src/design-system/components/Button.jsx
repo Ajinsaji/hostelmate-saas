@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
 import { useTheme } from "../ThemeProvider";
 
 export function Button({ 
@@ -7,6 +8,7 @@ export function Button({
   onClick, 
   className = "", 
   disabled = false,
+  loading = false,
   fullWidth = false,
   size = "md",
   icon: Icon,
@@ -23,6 +25,13 @@ export function Button({
           color: "#FFFFFF",
           border: "1px solid rgba(255,255,255,0.08)",
           boxShadow: "0 10px 24px rgba(34, 197, 94, 0.18)",
+        };
+      case "success":
+        return {
+          background: `linear-gradient(135deg, #10B981 0%, #059669 100%)`,
+          color: "#FFFFFF",
+          border: "1px solid rgba(255,255,255,0.08)",
+          boxShadow: "0 10px 24px rgba(16, 185, 129, 0.2)",
         };
       case "secondary":
         return {
@@ -61,49 +70,62 @@ export function Button({
     }
   };
 
-  const minHeight = size === "sm" ? "40px" : size === "lg" ? "52px" : "44px";
+  const isInactive = disabled || loading;
+  const minHeight = size === "sm" ? "38px" : size === "lg" ? "52px" : "44px";
   const styles = getVariantStyles();
 
   return (
     <motion.button
       type={type}
-      whileTap={!disabled ? animations.buttonTap?.whileTap || { scale: 0.98 } : undefined}
-      onClick={disabled ? undefined : onClick}
-      disabled={disabled}
+      whileTap={!isInactive ? animations?.buttonTap?.whileTap || { scale: 0.98 } : undefined}
+      onClick={isInactive ? undefined : onClick}
+      disabled={isInactive}
       aria-label={ariaLabel}
-      aria-disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-all rounded-2xl ${className}`}
+      aria-disabled={isInactive}
+      aria-busy={loading}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-all rounded-2xl select-none ${className}`}
       style={{
         ...styles,
-        borderRadius: radius.lg || "16px",
+        borderRadius: radius?.lg || "16px",
         padding: size === "sm" ? "8px 14px" : size === "lg" ? "14px 22px" : "10px 16px",
         minHeight,
         minWidth: size === "sm" ? "40px" : "44px",
-        fontSize: size === "sm" ? "13px" : typography.sizes.sm || "14px",
-        fontWeight: typography.weights.bold,
+        fontSize: size === "sm" ? "13px" : typography?.sizes?.sm || "14px",
+        fontWeight: typography?.weights?.bold || 700,
         width: fullWidth ? "100%" : "auto",
-        opacity: disabled ? 0.55 : 1,
-        cursor: disabled ? "not-allowed" : "pointer",
-        fontFamily: typography.fontFamily,
+        opacity: isInactive ? 0.6 : 1,
+        cursor: isInactive ? "not-allowed" : "pointer",
+        fontFamily: typography?.fontFamily,
         transition: "all 150ms ease-out",
       }}
     >
-      {Icon && <Icon size={size === "sm" ? 16 : 18} />}
-      {children}
+      {loading ? (
+        <>
+          <Loader2 size={size === "sm" ? 14 : 16} className="animate-spin" />
+          <span>{typeof children === "string" ? children : "Loading..."}</span>
+        </>
+      ) : (
+        <>
+          {Icon && <Icon size={size === "sm" ? 16 : 18} />}
+          {children}
+        </>
+      )}
     </motion.button>
   );
 }
 
-export function IconButton({ icon: Icon, onClick, ariaLabel, variant = "ghost", className = "", size = "md" }) {
+export function IconButton({ icon: Icon, onClick, ariaLabel, variant = "ghost", className = "", size = "md", disabled = false, loading = false }) {
   return (
     <Button
       variant={variant}
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`!p-0 !min-w-[44px] !h-[44px] rounded-full ${className}`}
+      disabled={disabled}
+      loading={loading}
+      className={`!p-0 !min-w-[40px] !h-[40px] rounded-xl ${className}`}
       size={size}
     >
-      {Icon && <Icon size={20} />}
+      {Icon && <Icon size={18} />}
     </Button>
   );
 }

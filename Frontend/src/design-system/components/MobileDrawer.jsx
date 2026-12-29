@@ -1,6 +1,7 @@
 import { useEffect, memo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import * as LucideIcons from 'lucide-react';
 import {
   X,
   Search,
@@ -13,7 +14,6 @@ import {
   BarChart3,
   Settings,
   HelpCircle,
-  ShieldCheck,
   ChevronRight
 } from 'lucide-react';
 import { useTheme } from '../ThemeProvider';
@@ -59,7 +59,7 @@ const drawerSections = [
   {
     title: 'MORE',
     items: [
-      { key: 'settings', label: 'Settings', icon: Settings, href: '/owner/hostel-settings' },
+      { key: 'settings', label: 'Settings', icon: Settings, href: '/owner/settings' },
       { key: 'support', label: 'Support', icon: HelpCircle, href: '/owner/profile' }
     ]
   }
@@ -181,24 +181,25 @@ export const MobileDrawer = memo(function MobileDrawer({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <div
                     style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '8px',
-                      background: 'rgba(34, 197, 94, 0.15)',
-                      border: '1px solid rgba(34, 197, 94, 0.3)',
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '9px',
+                      background: 'linear-gradient(135deg, #22C55E 0%, #16A34A 100%)',
+                      boxShadow: '0 2px 8px rgba(34, 197, 94, 0.25)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                      color: '#FFFFFF',
                     }}
                   >
-                    <ShieldCheck size={16} style={{ color: colors.accent.primary || '#22C55E' }} />
+                    <Home size={16} />
                   </div>
                   <div>
-                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', letterSpacing: '0.02em' }}>
-                      HostelMate
+                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.02em' }}>
+                      Hostel<span style={{ color: '#22C55E' }}>Mate</span>
                     </span>
-                    <span style={{ fontSize: '10px', color: colors.text.secondary || '#94A3B8', marginLeft: '4px' }}>
-                      Enterprise
+                    <span style={{ fontSize: '10px', color: colors.text.secondary || '#94A3B8', marginLeft: '6px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                      {isAdmin ? 'Admin' : role === 'owner' ? 'OS' : role}
                     </span>
                   </div>
                 </div>
@@ -285,18 +286,20 @@ export const MobileDrawer = memo(function MobileDrawer({
                     {section.items.map((item) => {
                       let Icon = item.icon;
                       if (typeof Icon === 'string') {
-                        const iconMap = {
-                          Home, Users, BedDouble, Wallet, Receipt, FileText, BarChart3, Settings, HelpCircle, ShieldCheck,
-                          Building: BedDouble, CreditCard: Wallet, IndianRupee: Wallet, User: Users, Clock: HelpCircle, Activity: BarChart3,
-                          UserCog: Users, Sparkles: BarChart3
-                        };
-                        Icon = iconMap[Icon] || FileText;
+                        Icon = LucideIcons[Icon] || FileText;
                       }
-                      const isActive =
-                        location.pathname === item.href ||
-                        ((item.href === '/owner/staff-management' || item.href === '/staff') && (location.pathname === '/staff' || location.pathname === '/owner/staff-management')) ||
-                        ((item.href === '/owner/ai-insights' || item.href === '/ai-insights') && (location.pathname === '/ai-insights' || location.pathname === '/owner/ai-insights')) ||
-                        (item.href !== '/owner/dashboard' && item.href !== '/admin/dashboard' && location.pathname.startsWith(item.href));
+                      const currentFull = `${location.pathname}${location.search}`;
+                      const currentTab = new URLSearchParams(location.search).get('tab');
+                      const isActive = item.href.includes('?')
+                        ? currentFull === item.href
+                        : (item.href === '/warden/dashboard' || item.href === '/cook/dashboard')
+                          ? (location.pathname === item.href && (!currentTab || currentTab === 'overview'))
+                          : (
+                              location.pathname === item.href ||
+                              ((item.href === '/owner/staff-management' || item.href === '/staff') && (location.pathname === '/staff' || location.pathname === '/owner/staff-management')) ||
+                              ((item.href === '/owner/ai-insights' || item.href === '/ai-insights') && (location.pathname === '/ai-insights' || location.pathname === '/owner/ai-insights')) ||
+                              (item.href !== '/owner/dashboard' && item.href !== '/admin/dashboard' && item.href.length > 1 && location.pathname.startsWith(item.href + '/'))
+                            );
                       return (
                         <button
                           key={item.key || item.href}

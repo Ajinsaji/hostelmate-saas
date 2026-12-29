@@ -1,24 +1,59 @@
-import { Menu, ShieldCheck, Home } from "lucide-react";
+import { useState, useRef } from "react";
+import { Menu, ShieldCheck, Home, User, Settings, Shield, LogOut, Search, Bell } from "lucide-react";
 import { useTheme } from "../ThemeProvider";
 import { useCurrentUser } from "../../contexts/HostelContext";
 import NotificationBell from "../../components/NotificationBell";
 import HostelSwitcher from "./HostelSwitcher";
 import { useNavigate, useLocation } from "react-router-dom";
-
 import ConnectionStatus from "../../components/ConnectionStatus";
-
 import buildFileUrl from "../../utils/buildFileUrl";
+import { logoutAdmin, logoutOwner } from "../../services/authService";
 
-export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
-  const { colors, typography } = useTheme();
+export function TopHeader({ role, userName, userAvatar, onMenuClick, onLogout }) {
+  const { colors, typography, radius, shadows } = useTheme();
   const { user } = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isAdmin = role === 'admin' || role === 'superadmin' || location.pathname.startsWith('/admin');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  const isAdmin = role === 'admin' || role === 'superadmin' || location.pathname.startsWith('/admin') || location.pathname.startsWith('/superadmin');
+  const isOwner = role === 'owner';
   const displayName = userName || user?.ownerName || user?.name || (isAdmin ? "Admin Console" : "Owner");
   const avatarSrc = buildFileUrl(userAvatar || user?.profileImage || user?.photo);
   const isOwnerDashboard = role === 'owner' && location.pathname === '/owner/dashboard';
+
+  const roleLabel = isAdmin
+    ? "Administrator"
+    : role === 'warden'
+    ? "Hostel Warden"
+    : role === 'cook'
+    ? "Kitchen Master"
+    : role === 'accountant'
+    ? "Accountant"
+    : "Hostel Owner";
+
+  const handleProfileLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
+    try {
+      if (typeof onLogout === "function") {
+        await onLogout();
+      } else if (isAdmin) {
+        await logoutAdmin();
+      } else {
+        await logoutOwner();
+      }
+    } catch (err) {
+      console.warn("[TopHeader] Logout dispatch warning:", err);
+    } finally {
+      // Hard navigation reload to flush all in-memory React state, caches, and closures
+      window.location.href = isAdmin ? "/admin/login" : "/login";
+    }
+  };
 
   return (
     <header 
@@ -31,7 +66,7 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
         background: 'rgba(11, 18, 32, 0.95)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
-        borderBottom: `1px solid ${colors.border.default || "#202B45"}`,
+        borderBottom: `1px solid ${colors?.border?.default || "#202B45"}`,
         height: '64px',
         boxSizing: 'border-box',
         zIndex: 40,
@@ -82,7 +117,7 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
           style={{ 
             background: 'transparent',
             border: 'none',
-            color: colors.text.primary || "#FFFFFF",
+            color: colors?.text?.primary || "#FFFFFF",
             cursor: 'pointer',
             width: "44px",
             height: "44px",
@@ -96,10 +131,10 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
           <Menu size={22} />
         </button>
 
-        {/* Current Hostel Selector Dropdown for Owner / Admin Badge for Admin (desktop or non-dashboard mobile) */}
+        {/* Current Hostel Selector Dropdown for Owner / Admin Badge for Admin */}
         {isAdmin ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'rgba(34, 197, 94, 0.1)', border: `1px solid ${colors.border.default || '#202B45'}`, borderRadius: '10px' }}>
-            <ShieldCheck size={18} style={{ color: colors.accent.primary || '#22C55E' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'rgba(34, 197, 94, 0.1)', border: `1px solid ${colors?.border?.default || '#202B45'}`, borderRadius: '10px' }}>
+            <ShieldCheck size={18} style={{ color: colors?.accent?.primary || '#22C55E' }} />
             <span style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF' }}>Admin Console</span>
           </div>
         ) : (
@@ -109,11 +144,39 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
         )}
       </div>
 
-      {/* Right section: Connection Status, Notifications & Profile */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+      {/* Right section: Search, Connection Status, Notifications & Profile Menu */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        {isOwner && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('open-global-search'))}
+            title="Search (Ctrl+K)"
+            aria-label="Open global search"
+            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors hover:bg-white/5 cursor-pointer"
+            style={{
+              background: '#0F172A',
+              borderColor: colors?.border?.default || '#202B45',
+              color: colors?.text?.secondary || '#94A3B8',
+            }}
+          >
+            <Search size={14} />
+            <span className="hidden md:inline">Search</span>
+            <kbd
+              className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-semibold rounded border"
+              style={{
+                background: '#131C2E',
+                borderColor: colors?.border?.default || '#202B45',
+                color: colors?.text?.disabled || '#64748B',
+              }}
+            >
+              ⌘K
+            </kbd>
+          </button>
+        )}
+
         <ConnectionStatus />
 
-        {/* Notification Bell (Owner Only) - circular container matching mockup */}
+        {/* Notification Bell (Owner Only) */}
         {!isAdmin && (
           <div
             style={{
@@ -121,7 +184,7 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
               height: "40px",
               borderRadius: "50%",
               background: "#162238",
-              border: `1px solid ${colors.border.default || "#202B45"}`,
+              border: `1px solid ${colors?.border?.default || "#202B45"}`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -131,11 +194,13 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
           </div>
         )}
 
-        {/* User Profile Avatar Button */}
-        <div style={{ position: 'relative' }}>
+        {/* User Profile Avatar Dropdown Menu */}
+        <div style={{ position: 'relative' }} ref={profileMenuRef}>
           <button
-            onClick={() => navigate(isAdmin ? '/admin/profile' : '/owner/profile')}
-            aria-label="Profile settings"
+            type="button"
+            onClick={() => setProfileOpen(!profileOpen)}
+            aria-label="User profile menu"
+            aria-expanded={profileOpen}
             style={{
               width: "40px",
               height: "40px",
@@ -153,11 +218,205 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
             {avatarSrc ? (
               <img src={avatarSrc} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             ) : (
-              <div style={{ color: '#22C55E', fontSize: '15px', fontWeight: 700, fontFamily: typography.fontFamily }}>
+              <div style={{ color: '#22C55E', fontSize: '15px', fontWeight: 700, fontFamily: typography?.fontFamily }}>
                 {displayName.slice(0, 1).toUpperCase()}
               </div>
             )}
           </button>
+
+          {/* Profile Dropdown */}
+          {profileOpen && (
+            <>
+              {/* Click outside backdrop */}
+              <div
+                onClick={() => setProfileOpen(false)}
+                style={{ position: 'fixed', inset: 0, zIndex: 90 }}
+              />
+
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  marginTop: '8px',
+                  width: '240px',
+                  borderRadius: radius?.md || '14px',
+                  border: `1px solid ${colors?.border?.default || '#202B45'}`,
+                  background: colors?.background?.card || '#131C2E',
+                  padding: '6px',
+                  boxShadow: shadows?.elevated || '0 12px 36px rgba(0, 0, 0, 0.5)',
+                  zIndex: 100,
+                  fontFamily: typography?.fontFamily,
+                }}
+              >
+                {/* Header with user info */}
+                <div style={{ padding: '10px 12px', borderBottom: `1px solid ${colors?.border?.light || 'rgba(255,255,255,0.06)'}` }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {displayName}
+                  </div>
+                  <div style={{ fontSize: '11px', color: colors?.accent?.primary || '#22C55E', fontWeight: 600, marginTop: '2px' }}>
+                    {roleLabel}
+                  </div>
+                </div>
+
+                {/* Menu items */}
+                <div style={{ padding: '4px 0' }}>
+                  {(isAdmin || isOwner) ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          navigate(isAdmin ? '/admin/profile' : '/owner/profile');
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '8px 12px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: colors?.text?.primary || '#FFFFFF',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'background 150ms ease',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                      >
+                        <User size={15} style={{ color: colors?.text?.secondary || '#94A3B8' }} />
+                        <span>Profile</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          navigate(isAdmin ? '/admin/settings' : '/owner/settings');
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '8px 12px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: colors?.text?.primary || '#FFFFFF',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'background 150ms ease',
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                      >
+                        <Settings size={15} style={{ color: colors?.text?.secondary || '#94A3B8' }} />
+                        <span>Settings</span>
+                      </button>
+
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            navigate('/security/devices');
+                          }}
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: colors?.text?.primary || '#FFFFFF',
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'background 150ms ease',
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <Shield size={15} style={{ color: colors?.text?.secondary || '#94A3B8' }} />
+                          <span>Security & Devices</span>
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        navigate(`/${role}/notifications`);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: colors?.text?.primary || '#FFFFFF',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        transition: 'background 150ms ease',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <Bell size={15} style={{ color: colors?.text?.secondary || '#94A3B8' }} />
+                      <span>Notifications</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Divider */}
+                <div style={{ borderTop: `1px solid ${colors?.border?.light || 'rgba(255,255,255,0.06)'}`, margin: '4px 0' }} />
+
+                {/* Logout Button */}
+                <button
+                  type="button"
+                  onClick={handleProfileLogout}
+                  disabled={isLoggingOut}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: 'transparent',
+                    color: colors?.accent?.danger || '#EF4444',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: isLoggingOut ? 'not-allowed' : 'pointer',
+                    textAlign: 'left',
+                    opacity: isLoggingOut ? 0.6 : 1,
+                    transition: 'background 150ms ease',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <LogOut size={15} />
+                  <span>{isLoggingOut ? "Signing out..." : "Sign Out"}</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -165,4 +424,3 @@ export function TopHeader({ role, userName, userAvatar, onMenuClick }) {
 }
 
 export default TopHeader;
-

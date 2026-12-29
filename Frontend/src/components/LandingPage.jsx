@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Home, BedDouble, Wallet, Users, ShieldCheck, Building2, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useRef } from "react";
 
@@ -7,40 +7,24 @@ function LandingPage() {
   const clickTimestampsRef = useRef([]);
 
   const handleSecretAdminAccess = () => {
-    console.log("BetaMind tapped");
-
     const now = Date.now();
-
     clickTimestampsRef.current = [
-      ...clickTimestampsRef.current.filter(
-        (timestamp) => now - timestamp < 2000
-      ),
+      ...clickTimestampsRef.current.filter((timestamp) => now - timestamp < 2000),
       now,
     ];
 
-    console.log("Tap count:", clickTimestampsRef.current.length);
-
     if (clickTimestampsRef.current.length >= 6) {
-      console.log("Navigating to admin login");
-
       clickTimestampsRef.current = [];
-
       setTimeout(() => {
         window.history.pushState({}, "", "/admin/login");
         window.dispatchEvent(new PopStateEvent("popstate"));
       }, 50);
-
     }
   };
 
   const handleEnterDashboard = () => {
     const adminToken = localStorage.getItem("adminToken");
     const ownerToken = localStorage.getItem("ownerToken");
-    const user = JSON.parse(
-      localStorage.getItem("ownerUser") ||
-        localStorage.getItem("user") ||
-        "null"
-    );
 
     if (adminToken) {
       navigate("/admin");
@@ -48,13 +32,28 @@ function LandingPage() {
     }
 
     if (ownerToken) {
-      const role = user?.role;
+      const user = (() => {
+        try {
+          return JSON.parse(
+            localStorage.getItem("ownerUser") ||
+              localStorage.getItem("user") ||
+              "null"
+          );
+        } catch {
+          return null;
+        }
+      })();
+      const role = (user?.role || "").toLowerCase();
       if (role === "warden") {
-        navigate("/warden");
+        navigate("/warden/dashboard");
         return;
       }
       if (role === "cook") {
-        navigate("/cook");
+        navigate("/cook/dashboard");
+        return;
+      }
+      if (role === "accountant") {
+        navigate("/accountant/dashboard");
         return;
       }
       navigate("/owner/dashboard");
@@ -64,187 +63,208 @@ function LandingPage() {
     navigate("/login");
   };
 
+  const features = [
+    {
+      icon: BedDouble,
+      title: "Rooms & Bed Tracking",
+      description: "Visual floor plans, real-time vacancy counts, bed transfers, and instant allocation.",
+    },
+    {
+      icon: Wallet,
+      title: "Rent, Dues & Expenses",
+      description: "Automated monthly rent invoices, payment receipts, pending dues tracking, and expense ledgers.",
+    },
+    {
+      icon: Users,
+      title: "Resident Onboarding",
+      description: "QR-based self-registration, document verification, and one-click admission approvals.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Role-Based Portals",
+      description: "Dedicated workspaces for Owners, Wardens, Cooks, and Accountants with strict access control.",
+    },
+    {
+      icon: Building2,
+      title: "Multi-Hostel Portfolio",
+      description: "Switch between properties seamlessly or manage multiple branches from one account.",
+    },
+    {
+      icon: Sparkles,
+      title: "Operational Insights",
+      description: "Occupancy trends, collection health, kitchen attendance, and actionable daily alerts.",
+    },
+  ];
+
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div className="min-h-screen bg-[#0B1220] text-white flex flex-col relative overflow-x-hidden font-sans">
+      {/* Subtle ambient background glows */}
       <div
-        className="gradient-header"
-        style={{
-          paddingBottom: "70px",
-          borderBottomLeftRadius: "40px",
-          borderBottomRightRadius: "40px",
-        }}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
       >
-        <div className="flex justify-between items-center mb-8">
-          <h2 style={{ fontWeight: 700, fontSize: "24px" }}>HostelMate</h2>
-          <button
-            className="btn-secondary"
-            style={{
-              width: "auto",
-              padding: "8px 16px",
-              borderRadius: "100px",
-              border: "1px solid rgba(255,255,255,0.08)",
-              background: "rgba(23, 32, 51, 0.55)",
-              color: "var(--text-main)",
-            }}
-            onClick={() => navigate("/login")}
-          >
-            Login
-          </button>
-        </div>
-
-        <h1 style={{ fontSize: "42px", fontWeight: 800, lineHeight: 1.1, marginBottom: "20px" }}>
-          The Mobile-First<br />Hostel OS
-        </h1>
-        <p
-          className="text-body"
-          style={{
-            color: "rgba(255,255,255,0.8)",
-            fontSize: "18px",
-            marginBottom: "22px",
-          }}
-        >
-          Manage rooms, residents, payments, and food right from your phone.
-        </p>
-
-        <button
-          className="btn-primary"
-          style={{ background: "white", color: "var(--primary-dark)", padding: "16px" }}
-          onClick={handleEnterDashboard}
-        >
-          Enter Dashboard <ArrowRight size={20} />
-        </button>
+        <div className="absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full bg-[#22C55E]/[0.08] blur-[120px]" />
+        <div className="absolute top-1/3 -right-32 w-[460px] h-[460px] rounded-full bg-[#16A34A]/[0.06] blur-[130px]" />
       </div>
 
-      <div className="p-4 pt-6 pb-16" style={{ marginTop: "-48px" }}>
-        <div className="mx-auto max-w-6xl">
-          {/* Everything you need (single centered glass section) */}
-          <div
-            className="rounded-[28px] p-5 text-white shadow-xl"
-            style={{
-              background: "rgba(7, 15, 25, 0.45)",
-              backdropFilter: "blur(18px)",
-              border: "1px solid rgba(0,255,180,0.12)",
-              boxShadow: "0 0 0 1px rgba(0,255,180,0.04), 0 14px 40px rgba(0,0,0,0.35)",
-              position: "relative",
-              overflow: "hidden",
-            }}
-          >
-            {/* subtle teal glow */}
-            <div
-              aria-hidden
-              style={{
-                position: "absolute",
-                inset: -1,
-                background:
-                  "radial-gradient(900px circle at 20% 0%, rgba(0,255,180,0.14), transparent 45%), radial-gradient(700px circle at 90% 10%, rgba(45,212,191,0.10), transparent 50%)",
-                pointerEvents: "none",
-              }}
-            />
+      {/* Top Navigation */}
+      <header className="sticky top-0 z-30 border-b border-[#202B45] bg-[#0B1220]/90 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#22C55E] to-[#16A34A] flex items-center justify-center shadow-[0_4px_14px_rgba(34,197,94,0.3)]">
+              <Home size={18} className="text-white" />
+            </div>
+            <div>
+              <span className="text-lg font-extrabold tracking-tight text-white">
+                Hostel<span className="text-[#22C55E]">Mate</span>
+              </span>
+              <span className="hidden sm:inline-block ml-2 text-[10px] font-semibold uppercase tracking-widest text-[#94A3B8] border border-[#202B45] rounded-full px-2 py-0.5 bg-[#131C2E]">
+                Enterprise OS
+              </span>
+            </div>
+          </div>
 
-            <div style={{ position: "relative" }}>
-              <h2 style={{ fontSize: "26px", fontWeight: 700, marginBottom: "14px" }}>
-                Everything{" "}
-                <span
-                  style={{
-                    background:
-                      "linear-gradient(90deg, rgba(0,255,180,1) 0%, rgba(34,211,238,1) 100%)",
-                    WebkitBackgroundClip: "text",
-                    backgroundClip: "text",
-                    color: "transparent",
-                  }}
-                >
-                  you need
-                </span>
-              </h2>
-              <p
-                style={{
-                  color: "rgba(255,255,255,0.78)",
-                  marginBottom: "18px",
-                  lineHeight: 1.7,
-                }}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/request-status")}
+              className="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-white hover:bg-[#131C2E] transition-colors cursor-pointer"
+            >
+              Track Application
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/register")}
+              className="hidden xs:inline-flex px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-[#131C2E] border border-[#202B45] hover:border-[#22C55E]/50 transition-colors cursor-pointer"
+            >
+              Register
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-[#0B1220] bg-[#22C55E] hover:bg-[#4ADE80] transition-colors shadow-[0_4px_14px_rgba(34,197,94,0.25)] cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 relative z-10">
+        {/* Hero Section */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-14 sm:pt-20 sm:pb-20">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#131C2E] border border-[#202B45] text-xs font-semibold text-[#4ADE80] mb-6">
+              <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+              <span>Multi-Tenant Hostel & PG Operations Platform</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12] mb-5">
+              Run your hostel operations{" "}
+              <span className="text-[#22C55E]">with complete clarity</span>
+            </h1>
+
+            <p className="text-base sm:text-lg text-[#94A3B8] leading-relaxed mb-8 max-w-2xl mx-auto">
+              Manage rooms, bed allocations, resident onboarding, rent collection, expenses, and staff workflows from one unified platform built for mobile and desktop.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+              <button
+                type="button"
+                onClick={handleEnterDashboard}
+                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#22C55E] to-[#16A34A] hover:from-[#4ADE80] hover:to-[#22C55E] text-[#0B1220] font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(34,197,94,0.28)] transition-all cursor-pointer"
               >
-                Stay on top of room allocations, payments, resident requests and staff operations from one mobile-first dashboard.
-              </p>
+                <span>Enter Dashboard</span>
+                <ArrowRight size={18} />
+              </button>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FeatureItem text="Room and bed tracking" />
-                <FeatureItem text="Payment status and history" />
-                <FeatureItem text="Resident onboarding & approvals" />
-                <FeatureItem text="Staff and warden coordination" />
+              <button
+                type="button"
+                onClick={() => navigate("/register")}
+                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#131C2E] hover:bg-[#1A2438] border border-[#202B45] text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <span>Register Your Hostel</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Capabilities Grid */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
+          <div className="rounded-2xl border border-[#202B45] bg-[#131C2E]/85 backdrop-blur-md p-6 sm:p-10 shadow-2xl">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-[#202B45]">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  Everything you need to manage your property
+                </h2>
+                <p className="text-sm text-[#94A3B8] mt-1.5">
+                  Stay on top of occupancy, collections, resident requests, and team coordination.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#22C55E]">
+                <CheckCircle2 size={16} />
+                <span>Ready for Desktop, Tablet & Mobile</span>
               </div>
             </div>
-          </div>
 
-          {/* Centered footer glass bar */}
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: 20,
-              display: "flex",
-              justifyContent: "center",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                maxWidth: 640,
-                borderRadius: 18,
-                background: "rgba(7, 15, 25, 0.35)",
-                backdropFilter: "blur(14px)",
-                border: "1px solid rgba(0,255,180,0.10)",
-                padding: "12px 16px",
-                color: "rgba(255,255,255,0.78)",
-                boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
-              }}
-            >
-              <span
-                onClick={handleSecretAdminAccess}
-                style={{
-                  pointerEvents: "auto",
-                  cursor: "default",
-                }}
-              >
-                BetaMind 
-              </span>{" "}
-              TechSolutions. All rights reserved.
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {features.map((feat) => {
+                const Icon = feat.icon;
+                return (
+                  <div
+                    key={feat.title}
+                    className="rounded-xl border border-[#202B45] bg-[#0F172A]/80 p-5 hover:border-[#22C55E]/40 transition-colors"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/25 flex items-center justify-center text-[#22C55E] mb-4">
+                      <Icon size={20} />
+                    </div>
+                    <h3 className="text-base font-bold text-white mb-1.5">
+                      {feat.title}
+                    </h3>
+                    <p className="text-sm text-[#94A3B8] leading-relaxed">
+                      {feat.description}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-[#202B45] bg-[#0B1220]/90 py-6 px-4">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#94A3B8]">
+          <div>
+            <span
+              onClick={handleSecretAdminAccess}
+              className="cursor-default select-none text-white font-semibold"
+            >
+              BetaMind
+            </span>{" "}
+            TechSolutions. All rights reserved.
+          </div>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => navigate("/request-status")}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-0 p-0 text-inherit"
+            >
+              Application Status
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="hover:text-white transition-colors cursor-pointer bg-transparent border-0 p-0 text-inherit"
+            >
+              Staff & Owner Login
+            </button>
+          </div>
         </div>
-      </div>
-
-      {/* Hidden admin trigger: 5 rapid clicks (no visible UI) */}
-      <button
-        type="button"
-        aria-hidden="true"
-        tabIndex={-1}
-        style={{
-          position: "absolute",
-          width: 1,
-          height: 1,
-          opacity: 0,
-          pointerEvents: "auto",
-          border: "none",
-          padding: 0,
-          margin: 0,
-        }}
-      />
-    </div>
-  );
-}
-
-function FeatureItem({ text }) {
-  return (
-    <div className="flex items-center gap-3 mb-3">
-      <CheckCircle2 size={20} color="var(--primary)" />
-      <span
-        className="text-body"
-        style={{ color: "var(--text-main)", fontWeight: 500 }}
-      >
-        {text}
-      </span>
+      </footer>
     </div>
   );
 }
 
 export default LandingPage;
-

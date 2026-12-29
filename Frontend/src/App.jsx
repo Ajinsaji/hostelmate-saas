@@ -40,6 +40,7 @@ import Reports from "./owner/Reports";
 import Profile from "./owner/Profile";
 import PendingAdmissions from "./owner/PendingAdmissions";
 import HostelSettings from "./owner/HostelSettings";
+import HostelManagement from "./owner/HostelManagement";
 import NotificationSettings from "./owner/NotificationSettings";
 import AddHostelForm from "./owner/AddHostelForm";
 import OwnerProfileEdit from "./owner/OwnerProfileEdit";
@@ -669,6 +670,36 @@ function App() {
                 backTo={"/owner/dashboard"}
               >
                 <BusinessIntelligence />
+              </DesktopShell>
+            </OwnerProtectedRoute>
+          }
+        />
+        <Route
+          path="/owner/hostels"
+          element={
+            <OwnerProtectedRoute>
+              <DesktopShell
+                variant="owner"
+                title="Hostels"
+                breadcrumbs={[{ label: "Hostels" }]}
+                backTo={"/owner/dashboard"}
+              >
+                <HostelManagement />
+              </DesktopShell>
+            </OwnerProtectedRoute>
+          }
+        />
+        <Route
+          path="/hostels"
+          element={
+            <OwnerProtectedRoute>
+              <DesktopShell
+                variant="owner"
+                title="Hostels"
+                breadcrumbs={[{ label: "Hostels" }]}
+                backTo={"/owner/dashboard"}
+              >
+                <HostelManagement />
               </DesktopShell>
             </OwnerProtectedRoute>
           }

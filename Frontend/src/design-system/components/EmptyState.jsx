@@ -79,7 +79,7 @@ export function ErrorState({ title = "Something went wrong", description = "Fail
 }
 
 export function OfflineState({ title = "You are currently offline", description = "Check your internet connection to refresh hostel data." }) {
-  const { colors, typography } = useTheme();
+  const { colors } = useTheme();
 
   return (
     <div 
