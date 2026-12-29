@@ -34,30 +34,44 @@ try {
       payload?.data?.message ||
       "New notification received.";
 
+    const isRelease = payload?.data?.type === "app_release";
+    const defaultRoute = isRelease ? "/release-notes" : "/notifications";
+
     const route =
       payload?.data?.route ||
       payload?.data?.deepLink ||
       payload?.fcmOptions?.link ||
-      "/notifications";
+      defaultRoute;
+
+    const releaseTag = isRelease
+      ? `hostelmate-release-${payload?.data?.version || "latest"}`
+      : null;
 
     const options = {
       body,
       icon: payload?.notification?.icon || "/logo192.png",
       badge: "/logo192.png",
       image: payload?.notification?.image || undefined,
-      tag: payload?.data?.notificationId || payload?.data?.referenceId || "hostelmate-alert",
-      renotify: true,
+      tag:
+        payload?.data?.tag ||
+        releaseTag ||
+        payload?.data?.notificationId ||
+        payload?.data?.referenceId ||
+        "hostelmate-alert",
+      renotify: !isRelease,
       requireInteraction: true,
       silent: false,
       vibrate: [200, 100, 200],
       data: {
         route,
+        type: payload?.data?.type || "general",
+        version: payload?.data?.version || null,
         notificationId: payload?.data?.notificationId,
         referenceId: payload?.data?.referenceId,
         timestamp: Date.now(),
       },
       actions: [
-        { action: "open_notification", title: "Open" },
+        { action: "open_notification", title: isRelease ? "View Update" : "Open" },
         { action: "dismiss", title: "Dismiss" },
       ],
     };

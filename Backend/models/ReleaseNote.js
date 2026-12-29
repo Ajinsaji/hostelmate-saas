@@ -40,6 +40,43 @@ const releaseNoteSchema = new mongoose.Schema(
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User"
+    },
+    pushTitle: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    pushMessage: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    pushStatus: {
+      type: String,
+      enum: ["not_sent", "sending", "partial", "sent", "failed", "skipped"],
+      default: "not_sent"
+    },
+    pushNotificationSent: {
+      type: Boolean,
+      default: false
+    },
+    pushSentAt: {
+      type: Date,
+      default: null
+    },
+    // SHA-256 hashes of device tokens that already received this release push.
+    // Used on retry after partial/transient failures so no device gets duplicates.
+    deliveredTokenHashes: {
+      type: [String],
+      default: []
+    },
+    pushStats: {
+      targetDevices: { type: Number, default: 0 },
+      targetUsers: { type: Number, default: 0 },
+      successCount: { type: Number, default: 0 },
+      failureCount: { type: Number, default: 0 },
+      invalidTokensRemoved: { type: Number, default: 0 },
+      error: { type: String, default: null }
     }
   },
   { timestamps: true }

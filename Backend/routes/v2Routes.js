@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const ownerAuth = require("../middleware/ownerAuth");
 const adminOnly = require("../middleware/adminOnly");
+const superAdminOnly = require("../middleware/superAdminOnly");
 
 const {
   getActiveContext,
@@ -38,7 +39,8 @@ const {
   createRelease,
   updateRelease,
   deleteRelease,
-  markReleaseAsRead
+  markReleaseAsRead,
+  notifyRelease,
 } = require("../controllers/releaseController");
 
 // Feature gate status endpoint
@@ -94,6 +96,13 @@ const getFeatureGateStatus = async (req, res) => {
 // Public release checking endpoints (un-gated for app updates)
 router.get("/releases/latest", getLatestRelease);
 router.get("/releases/:version", getReleaseByVersion);
+
+// HostelMate Super Admin-only release management & global push notification routes
+// Mounted BEFORE ownerAuth so only HostelMate's own `super_admin` role is accepted.
+router.post("/releases", superAdminOnly, createRelease);
+router.post("/releases/:id/notify", superAdminOnly, notifyRelease);
+router.put("/releases/:id", superAdminOnly, updateRelease);
+router.delete("/releases/:id", superAdminOnly, deleteRelease);
 
 // Apply ownerAuth to all v2 workspace routes
 router.use(ownerAuth);
@@ -303,13 +312,10 @@ router.delete("/backups/:id", async (req, res) => {
   sendPreviewResult(res, data);
 });
 
-// RELEASE NOTES & IN-APP UPDATE ENDPOINTS
+// RELEASE NOTES & IN-APP UPDATE ENDPOINTS (authenticated read / mark-read)
 router.get("/releases/latest", getLatestRelease);
 router.get("/releases", getAllReleases);
 router.get("/releases/:version", getReleaseByVersion);
-router.post("/releases", adminOnly, createRelease);
-router.put("/releases/:id", adminOnly, updateRelease);
-router.delete("/releases/:id", adminOnly, deleteRelease);
 router.patch("/releases/mark-read", markReleaseAsRead);
 
 module.exports = router;

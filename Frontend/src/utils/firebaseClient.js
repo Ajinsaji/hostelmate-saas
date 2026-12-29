@@ -132,7 +132,7 @@ export async function registerFirebaseServiceWorker() {
   }
 }
 
-export async function requestFcmPermissionAndToken() {
+export async function requestFcmPermissionAndToken({ promptUser = false } = {}) {
   if (cachedFcmTokenPromise) {
     return cachedFcmTokenPromise;
   }
@@ -154,6 +154,10 @@ export async function requestFcmPermissionAndToken() {
 
   const currentPermission = Notification.permission;
   if (currentPermission !== "granted") {
+    // Do not repeatedly prompt for notification permission without explicit user interaction
+    if (!promptUser || currentPermission === "denied") {
+      return null;
+    }
     const permission = await Notification.requestPermission();
     if (permission !== "granted") {
       if (import.meta.env.DEV) {
